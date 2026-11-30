@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NexConvo – YouTube Downloader</title>
+<style>
+  :root { color-scheme: dark; --accent:#7c5cff; --accent2:#00e5ff; --pink:#ff4d9d; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    min-height: 100vh; color: #eef0ff; background: #07080f;
+    overflow-x: hidden; display: flex; justify-content: center; align-items: flex-start;
+    padding: 48px 16px;
+  }
+  .blob { position: fixed; border-radius: 50%; filter: blur(90px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite alternate; }
+  .b1 { width: 420px; height: 420px; background: var(--accent); top: -120px; left: -100px; }
+  .b2 { width: 380px; height: 380px; background: var(--pink); bottom: -120px; right: -80px; animation-delay: -5s; }
+  .b3 { width: 300px; height: 300px; background: var(--accent2); top: 40%; left: 55%; animation-delay: -9s; opacity: .3; }
+  @keyframes float { from { transform: translate(0,0) scale(1); } to { transform: translate(60px,40px) scale(1.15); } }
+
+  .card {
+    position: relative; z-index: 1; width: 100%; max-width: 760px;
+    background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12);
+    backdrop-filter: blur(22px); border-radius: 28px; padding: 36px;
+    box-shadow: 0 30px 80px rgba(0,0,0,.5); animation: rise .8s cubic-bezier(.2,.8,.2,1);
+  }
+  @keyframes rise { from { opacity:0; transform: translateY(30px); } to { opacity:1; transform: none; } }
+
+  header { text-align: center; margin-bottom: 28px; }
+  .logo { font-size: 44px; font-weight: 800; letter-spacing: -1px;
+    background: linear-gradient(90deg, var(--accent2), var(--accent), var(--pink));
+    background-size: 200% auto; -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: shine 4s linear infinite; }
+  @keyframes shine { to { background-position: 200% center; } }
+  header p { color: #9aa3c7; margin-top: 6px; }
+
+  .tabs { display: flex; background: rgba(0,0,0,.35); border-radius: 16px; padding: 5px; margin-bottom: 22px; position: relative; }
+  .tab { flex: 1; padding: 12px; border: none; background: none; color: #9aa3c7; font-size: 16px; font-weight: 600;
+    cursor: pointer; border-radius: 12px; transition: color .3s, transform .2s; position: relative; z-index: 1; }
+  .tab:hover { color: #fff; transform: translateY(-1px); }
+  .tab.active { color: #fff; }
+  .indicator { position: absolute; top: 5px; bottom: 5px; left: 5px; width: calc(50% - 5px);
+    background: linear-gradient(135deg, var(--accent), var(--pink)); border-radius: 12px;
+    transition: transform .45s cubic-bezier(.2,.8,.2,1); box-shadow: 0 6px 20px rgba(124,92,255,.45); }
+  .tabs.audio .indicator { transform: translateX(100%); }
+
+  .input-row { display: flex; gap: 10px; margin-bottom: 22px; }
+  input[type=text] {
+    flex: 1; padding: 16px 18px; border-radius: 16px; border: 1px solid rgba(255,255,255,.12);
+    background: rgba(0,0,0,.35); color: #fff; font-size: 15px; outline: none; transition: border .3s, box-shadow .3s;
+  }
+  input[type=text]:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(124,92,255,.25); }
+
+  .btn {
+    position: relative; overflow: hidden; border: none; cursor: pointer; color: #fff; font-weight: 700;
+    padding: 16px 26px; border-radius: 16px; font-size: 15px;
+    background: linear-gradient(135deg, var(--accent), var(--pink));
+    box-shadow: 0 8px 24px rgba(124,92,255,.35); transition: transform .2s, box-shadow .2s, filter .2s;
+  }
+  .btn::after { content:""; position:absolute; top:0; left:-75%; width:50%; height:100%;
+    background: linear-gradient(120deg, transparent, rgba(255,255,255,.4), transparent); transform: skewX(-20deg); transition: left .6s; }
+  .btn:hover { transform: translateY(-3px) scale(1.02); box-shadow: 0 14px 34px rgba(255,77,157,.4); }
+  .btn:hover::after { left: 130%; }
+  .btn:active { transform: scale(.97); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+  .preview { display: none; gap: 18px; align-items: center; padding: 16px; border-radius: 20px;
+    background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.08); margin-bottom: 24px; animation: rise .5s; }
+  .preview.show { display: flex; }
+  .preview img { width: 180px; height: 101px; object-fit: cover; border-radius: 12px; }
+  .preview h3 { font-size: 16px; line-height: 1.35; margin-bottom: 6px; }
+  .preview span { color: #9aa3c7; font-size: 13px; }
+
+  .section-title { font-size: 13px; text-transform: uppercase; letter-spacing: 1.5px; color: #9aa3c7; margin: 6px 0 12px; }
+  .options { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin-bottom: 24px; }
+  .opt {
+    padding: 14px 8px; border-radius: 14px; cursor: pointer; text-align: center;
+    background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); color: #dfe3ff;
+    font-weight: 600; transition: transform .25s, background .25s, border-color .25s, box-shadow .25s;
+  }
+  .opt small { display: block; font-weight: 400; color: #8089b3; font-size: 11px; margin-top: 3px; }
+  .opt:hover { transform: translateY(-4px); border-color: var(--accent2); }
+  .opt.selected { background: linear-gradient(135deg, rgba(124,92,255,.35), rgba(255,77,157,.25));
+    border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 10px 28px rgba(124,92,255,.35); transform: translateY(-2px); }
+  .badge { display:inline-block; font-size:10px; padding:2px 6px; border-radius:6px; background:var(--pink); margin-left:4px; vertical-align: middle; }
+
+  .panel { display: none; }
+  .panel.show { display: block; animation: rise .5s; }
+
+  .progress { height: 8px; border-radius: 8px; background: rgba(255,255,255,.08); overflow: hidden; margin-top: 18px; display:none; }
+  .progress.show { display:block; }
+  .bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent2), var(--accent), var(--pink)); background-size: 200%;
+    animation: stripes 1.2s linear infinite; transition: width .4s; }
+  .bar.indet { width: 100% !important; }
+  @keyframes stripes { to { background-position: 200% 0; } }
+  #status { text-align:center; margin-top: 12px; color:#9aa3c7; font-size: 14px; min-height: 20px; }
+  #status.err { color: #ff7a9c; }
+  #status.ok { color: #6ef2b0; }
+
+  footer { text-align:center; margin-top: 22px; color:#5d668f; font-size: 12px; }
+  @media (max-width: 560px) { .card { padding: 22px; } .input-row { flex-direction: column; } .preview { flex-direction: column; text-align: center; } }
+</style>
+</head>
+<body>
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+
+<div class="card">
+  <header>
+    <div class="logo">NexConvo</div>
+    <p>Paste a YouTube link. Pick your format. Download.</p>
+  </header>
+
+  <div class="tabs" id="tabs">
+    <div class="indicator"></div>
+    <button class="tab active" data-mode="video">🎬 Video</button>
+    <button class="tab" data-mode="audio">🎵 Audio (MP3 / M4A)</button>
+  </div>
+
+  <div class="input-row">
+    <input type="text" id="url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off">
+    <button class="btn" id="fetchBtn">Analyze</button>
+  </div>
+
+  <div class="preview" id="preview">
+    <img id="thumb" alt="">
+    <div><h3 id="title"></h3><span id="duration"></span></div>
+  </div>
+
+  <!-- VIDEO OPTIONS -->
+  <div class="panel show" id="videoPanel">
+    <div class="section-title">Video quality</div>
+    <div class="options" id="videoOpts">
+      <div class="opt" data-q="2160"> 4K <small>2160p</small><span class="badge">UHD</span></div>
+      <div class="opt" data-q="1440">1440p <small>2K QHD</small></div>
+      <div class="opt selected" data-q="1080">1080p <small>Full HD</small></div>
+      <div class="opt" data-q="720">720p <small>HD</small></div>
+      <div class="opt" data-q="480">480p <small>SD</small></div>
+      <div class="opt" data-q="360">360p <small>Low</small></div>
+      <div class="opt" data-q="240">240p <small>Very low</small></div>
+    </div>
+    <div class="section-title">Container</div>
+    <div class="options" id="vcontOpts">
+      <div class="opt selected" data-c="mp4">MP4</div>
+      <div class="opt" data-c="webm">WEBM</div>
+      <div class="opt" data-c="mkv">MKV</div>
+    </div>
+  </div>
+
+  <!-- AUDIO OPTIONS -->
+  <div class="panel" id="audioPanel">
+    <div class="section-title">MP3 bitrate</div>
+    <div class="options" id="mp3Opts">
+      <div class="opt selected" data-a="mp3" data-b="320">MP3 320 kbps <small>Best quality</small></div>
+      <div class="opt" data-a="mp3" data-b="256">MP3 256 kbps</div>
+      <div class="opt" data-a="mp3" data-b="192">MP3 192 kbps</div>
+      <div class="opt" data-a="mp3" data-b="128">MP3 128 kbps</div>
+      <div class="opt" data-a="mp3" data-b="64">MP3 64 kbps <small>Small file</small></div>
+    </div>
+    <div class="section-title">Other formats</div>
+    <div class="options">
+      <div class="opt" data-a="m4a" data-b="256">M4A 256 kbps <small>AAC</small></div>
+      <div class="opt" data-a="m4a" data-b="128">M4A 128 kbps</div>
+      <div class="opt" data-a="opus" data-b="160">OPUS 160 kbps</div>
+      <div class="opt" data-a="ogg" data-b="192">OGG 192 kbps</div>
+      <div class="opt" data-a="flac" data-b="0">FLAC <small>Lossless</small></div>
+      <div class="opt" data-a="wav" data-b="0">WAV <small>Uncompressed</small></div>
+    </div>
+  </div>
+
+  <button class="btn" id="downloadBtn" style="width:100%;font-size:17px;">⬇ Download</button>
+  <div class="progress" id="progress"><div class="bar" id="bar"></div></div>
+  <div id="status"></div>
+</div>
+
+<footer>NexConvo · Only download content you have the rights to use.</footer>
+
+<script>
+// Backend base URL. Leave "" when served by server.py on the same machine.
+const API = "http://localhost:5000";
+
+let mode = "video";
+let state = { q: "1080", c: "mp4", a: "mp3", b: "320" };
+
+const $ = s => document.querySelector(s);
+const tabs = $("#tabs");
+
+// Tabs with sliding indicator
+document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
+  mode = t.dataset.mode;
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x === t));
+  tabs.classList.toggle("audio", mode === "audio");
+  $("#videoPanel").classList.toggle("show", mode === "video");
+  $("#audioPanel").classList.toggle("show", mode === "audio");
+}));
+
+// Single-select option groups
+function group(sel, onPick) {
+  document.querySelectorAll(sel + " .opt").forEach(o => o.addEventListener("click", () => {
+    document.querySelectorAll(sel + " .opt").forEach(x => x.classList.remove("selected"));
+    o.classList.add("selected");
+    onPick(o);
+  }));
+}
+group("#videoOpts", o => state.q = o.dataset.q);
+group("#vcontOpts", o => state.c = o.dataset.c);
+document.querySelectorAll("#mp3Opts, #audioPanel .options:last-child").forEach(g =>
+  g.querySelectorAll(".opt").forEach(o => o.addEventListener("click", () => {
+    document.querySelectorAll("#audioPanel .opt").forEach(x => x.classList.remove("selected"));
+    o.classList.add("selected");
+    state.a = o.dataset.a; state.b = o.dataset.b;
+  })));
+
+function setStatus(msg, cls = "") {
+  const s = $("#status"); s.textContent = msg; s.className = cls;
+}
+
+// Analyze: fetch title/thumbnail
+$("#fetchBtn").addEventListener("click", async () => {
+  const url = $("#url").value.trim();
+  if (!url) return setStatus("Paste a YouTube link first.", "err");
+  setStatus("Analyzing…");
+  try {
+    const r = await fetch(`${API}/api/info?url=${encodeURIComponent(url)}`);
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || "Failed");
+    $("#thumb").src = d.thumbnail; $("#title").textContent = d.title;
+    $("#duration").textContent = `⏱ ${d.duration_str}`;
+    $("#preview").classList.add("show");
+    setStatus("Ready. Choose a format and download.", "ok");
+  } catch (e) { setStatus("Error: " + e.message, "err"); }
+});
+
+// Download
+$("#downloadBtn").addEventListener("click", async () => {
+  const url = $("#url").value.trim();
+  if (!url) return setStatus("Paste a YouTube link first.", "err");
+  const btn = $("#downloadBtn");
+  btn.disabled = true;
+  $("#progress").classList.add("show");
+  $("#bar").classList.add("indet");
+  setStatus(mode === "video" ? `Downloading ${state.q}p ${state.c.toUpperCase()}…` : `Converting to ${state.a.toUpperCase()} ${state.b}…`);
+
+  const body = mode === "video"
+    ? { url, type: "video", quality: state.q, container: state.c }
+    : { url, type: "audio", format: state.a, bitrate: state.b };
+  try {
+    const r = await fetch(`${API}/api/download`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+    });
+    if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.error || "Download failed"); }
+    const blob = await r.blob();
+    const cd = r.headers.get("Content-Disposition") || "";
+    const name = (cd.match(/filename="?([^"]+)"?/) || [])[1] || "download";
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = decodeURIComponent(name); a.click();
+    setStatus("✔ Done! File saved.", "ok");
+  } catch (e) { setStatus("Error: " + e.message, "err"); }
+  finally {
+    btn.disabled = false;
+    $("#bar").classList.remove("indet");
+    $("#progress").classList.remove("show");
+  }
+});
+</script>
+</body>
+</html>
