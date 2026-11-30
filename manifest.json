@@ -1,0 +1,12 @@
+{
+  "name": "NexConvo",
+  "short_name": "NexConvo",
+  "description": "Download YouTube videos and audio",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fbf8f1",
+  "theme_color": "#fbf8f1",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

@@ -26,10 +26,52 @@ def home():
     return send_from_directory(HERE, "index.html")
 
 
+@app.get("/manifest.json")
+def manifest():
+    return send_from_directory(HERE, "manifest.json", mimetype="application/manifest+json")
+
+
+@app.get("/sw.js")
+def service_worker():
+    return send_from_directory(HERE, "sw.js", mimetype="application/javascript")
+
+
+@app.get("/icon.svg")
+def icon():
+    return send_from_directory(HERE, "icon.svg", mimetype="image/svg+xml")
+
+
 def fmt_duration(seconds):
     s = int(seconds or 0)
     h, m, sec = s // 3600, (s % 3600) // 60, s % 60
     return f"{h}:{m:02d}:{sec:02d}" if h else f"{m}:{sec:02d}"
+
+
+@app.get("/api/playlist")
+def playlist():
+    url = request.args.get("url", "").strip()
+    if not url:
+        return jsonify(error="No URL given"), 400
+    try:
+        # extract_flat: list the videos without downloading each one's details
+        opts = {"quiet": True, "skip_download": True, "extract_flat": "in_playlist"}
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            d = ydl.extract_info(url, download=False)
+        items = []
+        for i, e in enumerate(d.get("entries") or [], start=1):
+            if not e:
+                continue
+            vid = e.get("id")
+            items.append({
+                "index": i,
+                "title": e.get("title") or f"Video {i}",
+                "url": e.get("url") if str(e.get("url", "")).startswith("http")
+                       else f"https://www.youtube.com/watch?v={vid}",
+                "duration_str": fmt_duration(e.get("duration")),
+            })
+        return jsonify(title=d.get("title") or "Playlist", items=items)
+    except Exception as e:
+        return jsonify(error=str(e)), 400
 
 
 @app.get("/api/info")
