@@ -4,7 +4,7 @@
 
 NexConvo is a clean, fast web app for downloading YouTube **videos** (up to 4K) and **audio** (MP3, M4A, OPUS, OGG, FLAC, WAV), with a hand-drawn 2D sketch interface that works on desktop and phone.
 
-🌐 **Live demo:** https://nexconvo-og.onrender.com
+🌐 **Live demo:** https://nexconvor.onrender.com/
 
 ---
 
